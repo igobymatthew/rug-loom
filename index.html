@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Rug Loom — WordPress Converter</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f4ef;
+      --card: #fbfaf7;
+      --ink: #1e1d1b;
+      --muted: #6f6b63;
+      --rule: #ddd8ce;
+      --accent: #1e1d1b;
+      --accent-ink: #fbfaf7;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161514;
+        --card: #1c1b19;
+        --ink: #e8e4dc;
+        --muted: #938d83;
+        --rule: #2b2926;
+        --accent: #e8e4dc;
+        --accent-ink: #161514;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      padding: 1.25rem 1rem 3rem;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 42rem;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 0.95rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 0.75rem;
+      font-family: inherit;
+      font-size: 16px; /* Prevents iOS auto-zoom on focus */
+    }
+
+    textarea {
+      min-height: 13rem;
+      white-space: pre;
+      overflow-x: auto;
+      line-height: 1.2;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+
+    .options {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .options input {
+      width: 1.1rem;
+      height: 1.1rem;
+      margin: 0;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.95rem;
+      border: none;
+      border-radius: 6px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    button:active { opacity: 0.8; }
+
+    /* Live Preview Card */
+    .rug-entry {
+      margin: 0.5rem 0 0;
+      padding: 1.75rem 1rem 1.5rem;
+      background: var(--card);
+      border: 1px solid var(--rule);
+    }
+
+    .rug-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      text-align: center;
+    }
+
+    .rug-entry pre.rug {
+      display: inline-block;
+      margin: 0;
+      padding: 0;
+      text-align: left;
+      white-space: pre;
+      font-family: inherit;
+      font-size: clamp(0.68rem, 2.7vw, 0.95rem);
+      line-height: 1.18;
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0;
+    }
+
+    .rug-placard {
+      margin-top: 1.5rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--rule);
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .rug-placard strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Rug Loom Converter</h1>
+
+    <div>
+      <label for="title">Placard Title</label>
+      <input
+        id="title"
+        type="text"
+        value="No. 001 — Herringbone Runner"
+        placeholder="No. 001 — Title"
+      >
+    </div>
+
+    <div>
+      <label for="raw">Paste or Weave Rug</label>
+      <textarea
+        id="raw"
+        wrap="off"
+        autocapitalize="off"
+        autocorrect="off"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Paste your QWERTY rug here..."
+      ></textarea>
+    </div>
+
+    <label class="options">
+      <input id="inlineCss" type="checkbox">
+      <span>Include inline CSS (for free WordPress.com plans)</span>
+    </label>
+
+    <button id="copyBtn" type="button">Copy WordPress HTML</button>
+
+    <div>
+      <label>Live Preview</label>
+      <figure class="rug-entry">
+        <div class="rug-wrap">
+          <pre id="previewRug" class="rug"></pre>
+        </div>
+        <figcaption class="rug-placard">
+          <strong id="previewTitle"></strong>
+          <span id="previewMeta"></span>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <script>
+    const titleEl = document.getElementById("title");
+    const rawEl = document.getElementById("raw");
+    const inlineCssEl = document.getElementById("inlineCss");
+    const copyBtn = document.getElementById("copyBtn");
+    const previewRug = document.getElementById("previewRug");
+    const previewTitle = document.getElementById("previewTitle");
+    const previewMeta = document.getElementById("previewMeta");
+
+    const INLINE_STYLE = `<style>
+.rug-entry{margin:2rem auto;padding:2rem 1.25rem 1.75rem;max-width:42rem;background:#fbfaf7;color:#1e1d1b;border:1px solid #ddd8ce;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.rug-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;text-align:center}
+.rug-entry pre.rug{display:inline-block;margin:0;padding:0;background:transparent;border:none;text-align:left;white-space:pre;font-family:inherit;font-size:clamp(0.68rem,2.7vw,0.95rem);line-height:1.18;letter-spacing:0;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+.rug-placard{margin-top:1.75rem;padding-top:1rem;border-top:1px solid #ddd8ce;font-size:0.78rem;color:#6f6b63;display:flex;flex-direction:column;gap:0.2rem}
+.rug-placard strong{color:#1e1d1b;font-weight:600}
+</style>\n`;
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function analyzeRug(text) {
+      const cleaned = text.replace(/\r\n/g, "\n").replace(/^\n+|\n+$/g, "");
+      if (!cleaned) {
+        return { cleaned: "", width: 0, height: 0, materials: [] };
+      }
+      const lines = cleaned.split("\n");
+      const height = lines.length;
+      const width = Math.max(...lines.map(l => [...l].length));
+      const seen = new Set();
+      for (const ch of cleaned) {
+        if (ch !== " " && ch !== "\n" && ch !== "\t") seen.add(ch);
+      }
+      return { cleaned, width, height, materials: [...seen] };
+    }
+
+    function buildWordPressHtml() {
+      const title = titleEl.value.trim() || "Untitled Rug";
+      const { cleaned, width, height, materials } = analyzeRug(rawEl.value);
+      const mats = materials.length ? escapeHtml(materials.join(" ")) : "none";
+      const prefix = inlineCssEl.checked ? INLINE_STYLE : "";
+
+      return `${prefix}<figure class="rug-entry">
+  <div class="rug-wrap">
+    <pre class="rug">${escapeHtml(cleaned)}</pre>
+  </div>
+  <figcaption class="rug-placard">
+    <strong>${escapeHtml(title)}</strong>
+    <span>${width} &times; ${height} chars &middot; Materials: ${mats}</span>
+  </figcaption>
+</figure>`;
+    }
+
+    function updatePreview() {
+      const title = titleEl.value.trim() || "Untitled Rug";
+      const { cleaned, width, height, materials } = analyzeRug(rawEl.value);
+      previewRug.textContent = cleaned || "(your weave appears here)";
+      previewTitle.textContent = title;
+      previewMeta.textContent = `${width} × ${height} chars · Materials: ${materials.join(" ") || "none"}`;
+    }
+
+    async function copyOutput() {
+      const html = buildWordPressHtml();
+      try {
+        await navigator.clipboard.writeText(html);
+      } catch {
+        const tmp = document.createElement("textarea");
+        tmp.value = html;
+        tmp.style.position = "fixed";
+        tmp.style.opacity = "0";
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        document.body.removeChild(tmp);
+      }
+      copyBtn.textContent = "Copied WordPress HTML!";
+      setTimeout(() => { copyBtn.textContent = "Copy WordPress HTML"; }, 1800);
+    }
+
+    titleEl.addEventListener("input", updatePreview);
+    rawEl.addEventListener("input", updatePreview);
+    copyBtn.addEventListener("click", copyOutput);
+
+    updatePreview();
+  </script>
+</body>
+</html>
